@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      Native splash-screen attributes are available from API 31. Keeping them
+      here lets older devices share the same launch theme without lint API-level
+      errors.
+    -->
+    <style name="Theme.OpenMusic" parent="Theme.OpenMusic.Base">
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimationDuration">400</item>
+    </style>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- windowLightNavigationBar was introduced in API 27. -->
+    <style name="Theme.OpenMusic" parent="Theme.OpenMusic.Base">
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

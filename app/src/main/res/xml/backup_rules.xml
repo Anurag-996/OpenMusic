@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Back up user preferences, likes, listening history, and search history.
+         All other domains (including filesDir/offline_downloads and filesDir/lyrics_cache)
+         are excluded automatically when only sharedpref is included. -->
+    <include domain="sharedpref" path="." />
+    <!-- Avoid restoring download metadata without the corresponding offline audio files. -->
+    <exclude domain="sharedpref" path="openmusic_downloads_prefs.xml" />
+</full-backup-content>

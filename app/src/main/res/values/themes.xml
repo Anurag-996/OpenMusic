@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      Shared launch theme. The system draws the window background before any
+      application code runs, so this paints the first frame with the app's
+      forest-dark surface instead of a white flash.
+
+      Attributes that were introduced after minSdk 26 live in version-qualified
+      resource folders (values-v27 and values-v31) so every device receives a
+      valid theme without lint NewApi errors.
+    -->
+    <style name="Theme.OpenMusic.Base" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+        <item name="android:statusBarColor">@color/splash_background</item>
+        <item name="android:navigationBarColor">@color/splash_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- API 26 entry point; later qualifiers extend the same base. -->
+    <style name="Theme.OpenMusic" parent="Theme.OpenMusic.Base" />
+</resources>
