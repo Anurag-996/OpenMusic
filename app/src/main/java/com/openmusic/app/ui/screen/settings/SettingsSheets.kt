@@ -38,7 +38,9 @@ fun FlatConfirmBottomSheet(
     destructive: Boolean,
     pureOled: Boolean,
     onConfirm: () -> Unit,
-    onDismissRequest: () -> Unit
+    onDismissRequest: () -> Unit,
+    dismissLabel: String = "Cancel",
+    onDismissAction: (() -> Unit)? = null
 ) {
     val colors = OpenMusicTheme.colors
     ModalBottomSheet(
@@ -88,11 +90,14 @@ fun FlatConfirmBottomSheet(
                         .height(42.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.08f))
-                        .clickable(role = Role.Button, onClick = onDismissRequest),
+                        .clickable(
+                            role = Role.Button,
+                            onClick = { onDismissAction?.invoke() ?: onDismissRequest() }
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "Cancel",
+                        text = dismissLabel,
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold

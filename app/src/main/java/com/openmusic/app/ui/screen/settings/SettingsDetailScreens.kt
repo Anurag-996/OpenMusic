@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.StatFs
 import android.provider.Settings
@@ -44,6 +45,9 @@ import com.openmusic.app.data.history.SearchHistoryManager
 import com.openmusic.app.data.settings.AppSettings
 import com.openmusic.app.data.settings.PlayerSettings
 import com.openmusic.app.data.settings.ThemeSettings
+import com.openmusic.app.data.update.AppUpdateChecker
+import com.openmusic.app.data.update.AppUpdateInfo
+import com.openmusic.app.data.update.UpdateCheckResult
 import com.openmusic.app.playback.PlaybackManager
 import com.openmusic.app.ui.theme.OpenMusicTheme
 import kotlinx.coroutines.Dispatchers
@@ -1085,18 +1089,28 @@ fun SettingsAboutScreen(
     modifier: Modifier = Modifier
 ) {
     val colors = OpenMusicTheme.colors
+    val context = LocalContext.current
     val appVersion = rememberAppVersion()
     val pureOled by themeSettings.pureOledBlack.collectAsState()
     val compactRows by themeSettings.compactLibraryRows.collectAsState()
 
     var checkingUpdate by remember { mutableStateOf(false) }
+    var availableUpdate by remember { mutableStateOf<AppUpdateInfo?>(null) }
     var toastMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(checkingUpdate) {
         if (checkingUpdate) {
-            delay(250L)
+            val result = AppUpdateChecker.checkForUpdate(appVersion)
             checkingUpdate = false
-            toastMessage = "No update feed configured for this build (v$appVersion)"
+            when (result) {
+                is UpdateCheckResult.UpdateAvailable -> availableUpdate = result.info
+                is UpdateCheckResult.UpToDate ->
+                    toastMessage = "You're up to date (v$appVersion)"
+                is UpdateCheckResult.NoReleasesYet ->
+                    toastMessage = "No published releases found yet (v$appVersion)"
+                is UpdateCheckResult.Error ->
+                    toastMessage = "Couldn't check for updates. Try again later."
+            }
         }
     }
 
@@ -1248,6 +1262,38 @@ fun SettingsAboutScreen(
                 onClick = onOpenLicensesClick
             )
         }
+    }
+
+    availableUpdate?.let { update ->
+        val sizeSuffix = update.apkSizeBytes?.let { " · ${formatStorageSize(it)}" }.orEmpty()
+        val message = "You have v$appVersion. Latest is v${update.versionName}$sizeSuffix."
+        FlatConfirmBottomSheet(
+            title = "Update Available · v${update.versionName}",
+            message = message,
+            confirmLabel = "Download",
+            dismissLabel = "Changelog",
+            destructive = false,
+            pureOled = pureOled,
+            onDismissRequest = { availableUpdate = null },
+            onDismissAction = {
+                availableUpdate = null
+                runCatching {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(update.releasePageUrl))
+                    context.startActivity(intent)
+                }.onFailure {
+                    toastMessage = "Couldn't open browser to view changelog"
+                }
+            },
+            onConfirm = {
+                availableUpdate = null
+                runCatching {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl))
+                    context.startActivity(intent)
+                }.onFailure {
+                    toastMessage = "Couldn't open browser to download update"
+                }
+            }
+        )
     }
 }
 
