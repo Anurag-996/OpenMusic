@@ -67,7 +67,7 @@ android {
 
 dependencies {
     implementation(project(":innertube"))
-    implementation("com.github.ZemerTeam:zemer-cipher:55ef918b75")
+    implementation("com.github.ZemerTeam:zemer-cipher:55ef918b75d4dc3caaaaba7dfbc5b313c90e29a6")
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
