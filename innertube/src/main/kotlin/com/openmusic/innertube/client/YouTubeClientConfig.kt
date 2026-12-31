@@ -103,7 +103,7 @@ data class YouTubeClientConfig(
         val WEB_REMIX = YouTubeClientConfig(
             clientName = "WEB_REMIX",
             clientId = "67",
-            clientVersion = "1.20260707.12.00",
+            clientVersion = "1.20261213.16.00",
             clientScreen = "WATCH",
             platform = "DESKTOP",
             userAgent = USER_AGENT_WEB,

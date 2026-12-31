@@ -1265,17 +1265,13 @@ fun SettingsAboutScreen(
     }
 
     availableUpdate?.let { update ->
-        val sizeSuffix = update.apkSizeBytes?.let { " · ${formatStorageSize(it)}" }.orEmpty()
-        val message = "You have v$appVersion. Latest is v${update.versionName}$sizeSuffix."
-        FlatConfirmBottomSheet(
-            title = "Update Available · v${update.versionName}",
-            message = message,
-            confirmLabel = "Download",
-            dismissLabel = "Changelog",
-            destructive = false,
+        UpdateAvailableDialog(
+            currentVersion = appVersion,
+            latestVersion = update.versionName,
+            apkSizeBytes = update.apkSizeBytes,
             pureOled = pureOled,
             onDismissRequest = { availableUpdate = null },
-            onDismissAction = {
+            onChangelog = {
                 availableUpdate = null
                 runCatching {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(update.releasePageUrl))
@@ -1284,7 +1280,7 @@ fun SettingsAboutScreen(
                     toastMessage = "Couldn't open browser to view changelog"
                 }
             },
-            onConfirm = {
+            onDownload = {
                 availableUpdate = null
                 runCatching {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(update.downloadUrl))

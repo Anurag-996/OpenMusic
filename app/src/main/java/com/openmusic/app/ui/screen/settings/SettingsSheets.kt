@@ -1,5 +1,6 @@
 package com.openmusic.app.ui.screen.settings
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,11 +16,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.openmusic.app.R
 import com.openmusic.app.ui.theme.OpenMusicTheme
 
 @Composable
@@ -270,6 +282,213 @@ fun FlatPickerBottomSheet(
             )
             Spacer(modifier = Modifier.height(6.dp))
             content()
+        }
+    }
+}
+
+/**
+ * Centered modal dialog shown when a newer GitHub Release is available.
+ */
+@Composable
+fun UpdateAvailableDialog(
+    currentVersion: String,
+    latestVersion: String,
+    apkSizeBytes: Long?,
+    pureOled: Boolean,
+    onDownload: () -> Unit,
+    onChangelog: () -> Unit,
+    onDismissRequest: () -> Unit
+) {
+    val colors = OpenMusicTheme.colors
+    val cardShape = RoundedCornerShape(24.dp)
+    val badgeShape = RoundedCornerShape(16.dp)
+    val badgeBrush = if (pureOled) {
+        Brush.verticalGradient(listOf(Color(0xFF17171B), Color(0xFF0A0A0D)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFF222227), Color(0xFF141417)))
+    }
+
+    Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 360.dp)
+                    .shadow(
+                        elevation = 24.dp,
+                        shape = cardShape,
+                        ambientColor = Color.Black,
+                        spotColor = Color.Black
+                    )
+                    .clip(cardShape)
+                    .background(sheetPanelColor(pureOled))
+                    .border(1.dp, Color.White.copy(alpha = 0.10f), cardShape)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(14.dp)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Close",
+                            onClick = onDismissRequest
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Close",
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 22.dp, end = 22.dp, top = 28.dp, bottom = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(badgeShape)
+                            .background(badgeBrush)
+                            .border(1.dp, Color.White.copy(alpha = 0.12f), badgeShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.openmusic_logo_mark),
+                            contentDescription = "OpenMusic logo",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(colors.accentSoft)
+                            .border(1.dp, colors.accent.copy(alpha = 0.24f), CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = "UPDATE AVAILABLE",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.9.sp
+                            ),
+                            color = colors.accent
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Text(
+                        text = "OpenMusic v$latestVersion",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.3).sp
+                        ),
+                        color = Color(0xFFF5F5F7),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    val sizeText = apkSizeBytes?.let { "  ·  ${formatStorageSize(it)}" }.orEmpty()
+                    Text(
+                        text = buildAnnotatedString {
+                            append("v$currentVersion  →  ")
+                            withStyle(
+                                SpanStyle(
+                                    color = colors.textPrimary,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            ) {
+                                append("v$latestVersion")
+                            }
+                            append(sizeText)
+                        },
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                        color = Color(0xFF98989F),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = "A newer signed release is ready to download from GitHub Releases.",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp
+                        ),
+                        color = Color(0xFF8E8E93),
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.08f))
+                                .clickable(role = Role.Button, onClick = onChangelog),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Changelog",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = colors.textPrimary
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .clip(CircleShape)
+                                .background(colors.accent)
+                                .clickable(role = Role.Button, onClick = onDownload),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Download",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                ),
+                                color = colors.onAccent
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

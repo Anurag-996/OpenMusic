@@ -7,7 +7,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -36,6 +39,7 @@ class InnerTubeClient(
         private const val NETWORK_TAG = "OM-Network"
         private const val BASE_URL = "https://music.youtube.com/youtubei/v1"
         private const val YOUTUBE_BASE_URL = "https://www.youtube.com/youtubei/v1"
+        private const val SW_JS_DATA_URL = "https://music.youtube.com/sw.js_data"
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
 
         /**
@@ -63,6 +67,12 @@ class InnerTubeClient(
      */
     @Volatile
     var visitorData: String? = null
+
+    /**
+     * Live `WEB_REMIX` client version discovered from `sw.js_data`, if fetched.
+     */
+    @Volatile
+    private var webRemixClientVersion: String? = null
 
     /**
      * Optional authentication cookie header for signed-in sessions.
@@ -100,22 +110,32 @@ class InnerTubeClient(
         return if (regionalTag == fallback) regionalTag else "$regionalTag,$fallback;q=0.9"
     }
 
+    private fun effectiveClientVersion(clientConfig: YouTubeClientConfig): String {
+        return if (clientConfig == YouTubeClientConfig.WEB_REMIX) {
+            webRemixClientVersion ?: clientConfig.clientVersion
+        } else {
+            clientConfig.clientVersion
+        }
+    }
+
     /**
      * Builds the standard [InnerTubeContext] payload required by all InnerTube requests.
      *
      * @param clientConfig Target client persona configuration.
+     * @param includeClientScreen Whether to include `clientScreen` (e.g. `"WATCH"`), reserved for player calls.
      * @return Fully populated [InnerTubeContext].
      */
     fun buildContext(
         clientConfig: YouTubeClientConfig,
         includeVisitorData: Boolean = true,
-        visitorDataOverride: String? = null
+        visitorDataOverride: String? = null,
+        includeClientScreen: Boolean = false
     ): InnerTubeContext {
         return InnerTubeContext(
             client = InnerTubeContext.ClientInfo(
                 clientName = clientConfig.clientName,
-                clientVersion = clientConfig.clientVersion,
-                clientScreen = clientConfig.clientScreen,
+                clientVersion = effectiveClientVersion(clientConfig),
+                clientScreen = if (includeClientScreen) clientConfig.clientScreen else null,
                 deviceMake = clientConfig.deviceMake,
                 deviceModel = clientConfig.deviceModel,
                 osName = clientConfig.osName,
@@ -150,7 +170,7 @@ class InnerTubeClient(
             .header("User-Agent", clientConfig.userAgent)
             .header("Content-Type", "application/json")
             .header("X-YouTube-Client-Name", clientConfig.clientId)
-            .header("X-YouTube-Client-Version", clientConfig.clientVersion)
+            .header("X-YouTube-Client-Version", effectiveClientVersion(clientConfig))
             .header("X-Goog-Api-Format-Version", "1")
             .header("Accept-Language", getAcceptLanguageHeader())
 
@@ -236,8 +256,55 @@ class InnerTubeClient(
     }
 
     /**
-     * Populates [visitorData] on demand from InnerTube's lightweight `visitor_id` endpoint
-     * when no browse/search call has set it yet.
+     * Parses `(visitorData, clientVersion)` from YouTube Music's `sw.js_data` payload
+     * after stripping the XSSI `)]}'` prefix.
+     */
+    internal fun parseSwJsData(rawBody: String): Pair<String?, String?> {
+        return try {
+            val cleaned = rawBody.trimStart().removePrefix(")]}'").trimStart()
+            val root = json.parseToJsonElement(cleaned) as? JsonArray ?: return null to null
+            val payload = (root.getOrNull(0) as? JsonArray)?.getOrNull(2) as? JsonArray
+                ?: return null to null
+            val clientInfo = (payload.getOrNull(0) as? JsonArray)?.getOrNull(0) as? JsonArray
+            val parsedVisitor = (clientInfo?.getOrNull(13) as? JsonPrimitive)?.contentOrNull
+                ?.takeIf { it.isNotBlank() }
+                ?: (payload.getOrNull(6) as? JsonPrimitive)?.contentOrNull
+                    ?.takeIf { it.isNotBlank() }
+            val parsedVersion = (clientInfo?.getOrNull(16) as? JsonPrimitive)?.contentOrNull
+                ?.takeIf { it.startsWith("1.") }
+            parsedVisitor to parsedVersion
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "Could not parse sw.js_data")
+            null to null
+        }
+    }
+
+    private suspend fun fetchVisitorDataFromSwJs(): String? = withContext(Dispatchers.IO) {
+        val request = Request.Builder()
+            .url(SW_JS_DATA_URL)
+            .get()
+            .header("User-Agent", YouTubeClientConfig.WEB_REMIX.userAgent)
+            .header("Accept-Language", getAcceptLanguageHeader())
+            .header("Referer", "https://music.youtube.com/")
+            .build()
+
+        okHttpClient.newCall(request).execute().use { resp ->
+            if (!resp.isSuccessful) {
+                Timber.tag(TAG).w("sw.js_data returned HTTP %d", resp.code)
+                return@use null
+            }
+            val body = resp.body?.string() ?: return@use null
+            val (parsedVisitor, parsedVersion) = parseSwJsData(body)
+            if (parsedVersion != null) {
+                webRemixClientVersion = parsedVersion
+            }
+            parsedVisitor
+        }
+    }
+
+    /**
+     * Populates [visitorData] on demand from YouTube Music's `sw.js_data` (falling back
+     * to `visitor_id`) when no browse/search call has set it yet.
      */
     suspend fun ensureVisitorData(): String? {
         visitorData?.let { return it }
@@ -245,8 +312,9 @@ class InnerTubeClient(
     }
 
     /**
-     * Fetches a brand-new `visitorData` token from InnerTube's `visitor_id` endpoint without
-     * overwriting an already-active browse/search [visitorData].
+     * Fetches a brand-new `visitorData` token from YouTube Music's `sw.js_data` endpoint
+     * (falling back to InnerTube's `visitor_id` endpoint) without overwriting an
+     * already-active browse/search [visitorData].
      *
      * Used by [com.openmusic.app.playback.stream.StreamResolver] to isolate playback sessions
      * from browse/PoToken traffic and recover from poisoned `visitorData` tokens that cause
@@ -254,10 +322,18 @@ class InnerTubeClient(
      */
     suspend fun fetchFreshVisitorData(): String? {
         return runCatching {
-            val context = buildContext(YouTubeClientConfig.WEB_REMIX, includeVisitorData = false)
-            val bodyJson = """{"context":${json.encodeToString(context)}}"""
-            val bodyString = executePost("visitor_id", bodyJson, YouTubeClientConfig.WEB_REMIX, includeVisitorData = false)
-            val fresh = extractVisitorDataFromBody(bodyString)
+            val fromSwJs = runCatching { fetchVisitorDataFromSwJs() }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    Timber.tag(TAG).d(it, "sw.js_data fetch failed; falling back to visitor_id")
+                }
+                .getOrNull()
+            val fresh = fromSwJs ?: run {
+                val context = buildContext(YouTubeClientConfig.WEB_REMIX, includeVisitorData = false)
+                val bodyJson = """{"context":${json.encodeToString(context)}}"""
+                val bodyString = executePost("visitor_id", bodyJson, YouTubeClientConfig.WEB_REMIX, includeVisitorData = false)
+                extractVisitorDataFromBody(bodyString)
+            }
             if (fresh != null) {
                 if (visitorData == null) {
                     visitorData = fresh
@@ -292,7 +368,8 @@ class InnerTubeClient(
         val context = buildContext(
             clientConfig = clientConfig,
             includeVisitorData = !isNativeMobile,
-            visitorDataOverride = visitorDataOverride
+            visitorDataOverride = visitorDataOverride,
+            includeClientScreen = true
         )
         val playbackContext = if (clientConfig.usePlaybackContext && signatureTimestamp != null) {
             PlayerRequestBody.PlaybackContext(
@@ -330,8 +407,32 @@ class InnerTubeClient(
         if (it is CancellationException) throw it
     }
 
+    private suspend fun executeSearchPost(
+        query: String,
+        params: String?,
+        continuation: String?,
+        visitorDataOverride: String?
+    ): String {
+        val context = buildContext(
+            clientConfig = YouTubeClientConfig.WEB_REMIX,
+            visitorDataOverride = visitorDataOverride,
+            includeClientScreen = false
+        )
+        val body = SearchRequestBody(context = context, query = query, params = params, continuation = continuation)
+        val bodyJson = json.encodeToString(body)
+        return executePost(
+            endpoint = "search",
+            bodyJson = bodyJson,
+            clientConfig = YouTubeClientConfig.WEB_REMIX,
+            visitorDataOverride = visitorDataOverride
+        )
+    }
+
     /**
      * Executes a catalog search on InnerTube for [query].
+     *
+     * On an `HTTP 403` response, fetches a fresh `visitorData` token (via `sw.js_data` / `visitor_id`)
+     * and retries once before surfacing the error.
      *
      * @param query Search query string.
      * @param params Optional filter params token.
@@ -342,11 +443,23 @@ class InnerTubeClient(
         params: String? = null,
         continuation: String? = null
     ): Result<InnertubeSearchResult> = runCatching {
-        ensureVisitorData()
-        val context = buildContext(YouTubeClientConfig.WEB_REMIX)
-        val body = SearchRequestBody(context = context, query = query, params = params, continuation = continuation)
-        val bodyJson = json.encodeToString(body)
-        val responseString = executePost("search", bodyJson, YouTubeClientConfig.WEB_REMIX)
+        val initialVisitor = ensureVisitorData()
+        val responseString = try {
+            executeSearchPost(query, params, continuation, visitorDataOverride = initialVisitor)
+        } catch (e: IOException) {
+            if (e.message?.startsWith("HTTP 403 on search") == true) {
+                val freshVisitor = fetchFreshVisitorData()
+                if (freshVisitor != null && freshVisitor != initialVisitor) {
+                    val retried = executeSearchPost(query, params, continuation, visitorDataOverride = freshVisitor)
+                    visitorData = freshVisitor
+                    retried
+                } else {
+                    throw e
+                }
+            } else {
+                throw e
+            }
+        }
         val root = json.parseToJsonElement(responseString).jsonObject
         if (continuation != null) {
             ResponseParser.parseSearchContinuation(root, query)
