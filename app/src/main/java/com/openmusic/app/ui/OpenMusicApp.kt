@@ -689,8 +689,8 @@ fun OpenMusicApp(
                 modifier = Modifier.fillMaxWidth()
             )
         } else if (!isLyricsDestination) {
-            // System inset below the MiniPlayer (blends: same background).
-            Spacer(modifier = Modifier.navigationBarsPadding().padding(bottom = 26.dp))
+            // System inset below the MiniPlayer (combines with MiniPlayer's 6.dp bottom padding = 10.dp).
+            Spacer(modifier = Modifier.navigationBarsPadding().padding(bottom = 4.dp))
         }
         }
 

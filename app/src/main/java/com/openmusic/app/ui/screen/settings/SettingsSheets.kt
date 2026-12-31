@@ -1,6 +1,5 @@
 package com.openmusic.app.ui.screen.settings
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -17,21 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.openmusic.app.R
 import com.openmusic.app.ui.theme.OpenMusicTheme
 
 @Composable
@@ -287,7 +279,7 @@ fun FlatPickerBottomSheet(
 }
 
 /**
- * Centered modal dialog shown when a newer GitHub Release is available.
+ * Minimal centered alert shown when a newer GitHub Release is available.
  */
 @Composable
 fun UpdateAvailableDialog(
@@ -300,13 +292,10 @@ fun UpdateAvailableDialog(
     onDismissRequest: () -> Unit
 ) {
     val colors = OpenMusicTheme.colors
-    val cardShape = RoundedCornerShape(24.dp)
-    val badgeShape = RoundedCornerShape(16.dp)
-    val badgeBrush = if (pureOled) {
-        Brush.verticalGradient(listOf(Color(0xFF17171B), Color(0xFF0A0A0D)))
-    } else {
-        Brush.verticalGradient(listOf(Color(0xFF222227), Color(0xFF141417)))
-    }
+    val cardShape = RoundedCornerShape(20.dp)
+    val panelColor = if (pureOled) Color(0xFF121214) else Color(0xFF1C1C1E)
+    val hairline = Color.White.copy(alpha = 0.12f)
+    val sizeSuffix = apkSizeBytes?.let { " · ${formatStorageSize(it)}" }.orEmpty()
 
     Dialog(
         onDismissRequest = onDismissRequest,
@@ -315,177 +304,96 @@ fun UpdateAvailableDialog(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 32.dp),
             contentAlignment = Alignment.Center
         ) {
-            Box(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .widthIn(max = 360.dp)
+                    .widthIn(max = 300.dp)
                     .shadow(
-                        elevation = 24.dp,
+                        elevation = 20.dp,
                         shape = cardShape,
-                        ambientColor = Color.Black,
-                        spotColor = Color.Black
+                        ambientColor = Color.Black.copy(alpha = 0.6f),
+                        spotColor = Color.Black.copy(alpha = 0.6f)
                     )
                     .clip(cardShape)
-                    .background(sheetPanelColor(pureOled))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), cardShape)
+                    .background(panelColor)
+                    .border(0.5.dp, hairline, cardShape),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(14.dp)
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = "Close",
-                            onClick = onDismissRequest
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(14.dp)
-                    )
-                }
-
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 22.dp, end = 22.dp, top = 28.dp, bottom = 22.dp),
+                        .padding(horizontal = 22.dp, vertical = 22.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(badgeShape)
-                            .background(badgeBrush)
-                            .border(1.dp, Color.White.copy(alpha = 0.12f), badgeShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.openmusic_logo_mark),
-                            contentDescription = "OpenMusic logo",
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(36.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(colors.accentSoft)
-                            .border(1.dp, colors.accent.copy(alpha = 0.24f), CircleShape)
-                            .padding(horizontal = 10.dp, vertical = 3.dp)
-                    ) {
-                        Text(
-                            text = "UPDATE AVAILABLE",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 0.9.sp
-                            ),
-                            color = colors.accent
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
                     Text(
-                        text = "OpenMusic v$latestVersion",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.3).sp
+                        text = "Update Available",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.2).sp
                         ),
                         color = Color(0xFFF5F5F7),
                         textAlign = TextAlign.Center
                     )
-
                     Spacer(modifier = Modifier.height(6.dp))
-
-                    val sizeText = apkSizeBytes?.let { "  ·  ${formatStorageSize(it)}" }.orEmpty()
                     Text(
-                        text = buildAnnotatedString {
-                            append("v$currentVersion  →  ")
-                            withStyle(
-                                SpanStyle(
-                                    color = colors.textPrimary,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            ) {
-                                append("v$latestVersion")
-                            }
-                            append(sizeText)
-                        },
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-                        color = Color(0xFF98989F),
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "A newer signed release is ready to download from GitHub Releases.",
-                        style = MaterialTheme.typography.bodyMedium.copy(
+                        text = "OpenMusic $latestVersion$sizeSuffix",
+                        style = MaterialTheme.typography.bodySmall.copy(
                             fontSize = 13.sp,
-                            lineHeight = 19.sp
+                            lineHeight = 18.sp
                         ),
-                        color = Color(0xFF8E8E93),
+                        color = Color(0xFF9A9AA4),
                         textAlign = TextAlign.Center
                     )
+                }
 
-                    Spacer(modifier = Modifier.height(18.dp))
-                    HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
-                    Spacer(modifier = Modifier.height(18.dp))
+                HorizontalDivider(thickness = 0.5.dp, color = hairline)
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(46.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(role = Role.Button, onClick = onChangelog),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.08f))
-                                .clickable(role = Role.Button, onClick = onChangelog),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "Changelog",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = colors.textPrimary
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .clip(CircleShape)
-                                .background(colors.accent)
-                                .clickable(role = Role.Button, onClick = onDownload),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "Download",
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                ),
-                                color = colors.onAccent
-                            )
-                        }
+                        Text(
+                            text = "Changelog",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Normal
+                            ),
+                            color = Color(0xFFE5E5EA)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .width(0.5.dp)
+                            .fillMaxHeight()
+                            .background(hairline)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(role = Role.Button, onClick = onDownload),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Download",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = colors.accent
+                        )
                     }
                 }
             }

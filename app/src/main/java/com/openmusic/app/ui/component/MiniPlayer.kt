@@ -75,7 +75,7 @@ import kotlinx.coroutines.isActive
 import kotlin.math.abs
 
 /**
- * 62dp floating mini player from the OpenMusic design: 48dp artwork, title /
+ * 56dp floating mini player from the OpenMusic design: 42dp artwork, title /
  * artist stack, heart and play controls, plus a 2dp accent progress line.
  *
  * Horizontal swipes still skip tracks, and tapping the card opens Now Playing.
@@ -123,7 +123,7 @@ fun MiniPlayer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 2.dp)
+            .padding(start = 10.dp, end = 10.dp, top = 2.dp, bottom = 6.dp)
             .height(56.dp)
             .shadow(
                 elevation = 8.dp,
@@ -145,6 +145,8 @@ fun MiniPlayer(
                 shape = shape
             )
             .pointerInput(Unit) {
+                val touchSlopPx = viewConfiguration.touchSlop
+                val skipThresholdPx = 56.dp.toPx()
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     var totalDrag = 0f
@@ -155,8 +157,8 @@ fun MiniPlayer(
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
                         if (change.changedToUp()) {
                             if (isDrag) {
-                                if (totalDrag < -50f) onSkipNextClick()
-                                else if (totalDrag > 50f) onSkipPreviousClick()
+                                if (totalDrag < -skipThresholdPx) onSkipNextClick()
+                                else if (totalDrag > skipThresholdPx) onSkipPreviousClick()
                             } else if (!change.isConsumed) {
                                 onClick()
                             }
@@ -164,7 +166,7 @@ fun MiniPlayer(
                         }
                         val dx = change.position.x - down.position.x
                         totalDrag = dx
-                        if (abs(totalDrag) > 24f) {
+                        if (abs(totalDrag) > touchSlopPx) {
                             isDrag = true
                             change.consume()
                         }

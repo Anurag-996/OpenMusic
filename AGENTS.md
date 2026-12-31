@@ -9,7 +9,7 @@ Keep this document accurate whenever modules, dependencies, storage keys, InnerT
 ## 1. Quick Facts & Tech Stack
 
 - **App / Package:** OpenMusic — `com.openmusic.app` (`:app`), `com.openmusic.innertube` (`:innertube`)
-- **Current version:** `versionName = "1.0.2"`, `versionCode = 3` (`app/build.gradle.kts`)
+- **Current version:** `versionName = "1.0.3"`, `versionCode = 4` (`app/build.gradle.kts`)
 - **SDKs:** `minSdk = 26`, `compileSdk = 37`, `targetSdk = 37`
 - **Bytecode / JDK:** `sourceCompatibility = targetCompatibility = JavaVersion.VERSION_11`; CI runs Temurin **JDK 21**
 - **Gradle / AGP / Kotlin:** Gradle `9.6.0` (configuration cache enabled, `-Xmx2048m`), AGP `9.4.0`, Kotlin `2.2.10`
@@ -484,7 +484,7 @@ All three themes share neutral dark surfaces (`background = #101012`, `surface/s
 
 ### Modal, Dialog & Icon Conventions
 - Modal panel fill (`SettingsSheets.kt`): `#18181B` default, `#121214` when `pureOled = true`, hairline border `1.dp` `Color.White.copy(alpha = 0.10f)`.
-- **App update prompt:** Always use centered **`UpdateAvailableDialog`** (`max = 360.dp`, `RoundedCornerShape(24.dp)`, close button, `openmusic_logo_mark` badge, `UPDATE AVAILABLE` pill, `vOld → vNew · size`, hairline divider, pill `Changelog` + `Download` buttons) — not a bottom sheet.
+- **App update prompt:** Always use the minimal Apple-style centered **`UpdateAvailableDialog`** (`max = 300.dp`, `RoundedCornerShape(20.dp)`, `#1C1C1E` / `#121214` OLED panel, `0.5.dp` hairlines, title + `OpenMusic <version> · <size>`, split `Changelog` | `Download` row) — not a bottom sheet.
 - **Settings confirmations / pickers:** Use `FlatConfirmBottomSheet` and `FlatPickerBottomSheet`; licenses sheet uses `FlatLicensesBottomSheet` (and full page `SettingsLicensesScreen`).
 - **Notification icon:** Density-bucket pure-white transparent PNGs at `app/src/main/res/drawable-{mdpi,hdpi,xhdpi,xxhdpi,xxxhdpi}/ic_stat_openmusic.png`. **Do not** re-add `res/drawable/ic_stat_openmusic.xml` (conflicts with the PNG buckets).
 - **About & update mark:** `app/src/main/res/drawable-nodpi/openmusic_logo_mark.png`.
