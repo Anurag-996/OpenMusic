@@ -187,6 +187,14 @@ class SearchViewModel(
         scheduleSuggestions(newQuery, delayMs = 0L)
     }
 
+    private fun formatSearchError(error: Throwable): String {
+        val raw = error.localizedMessage?.trim().orEmpty()
+        if (raw.startsWith("HTTP ") && raw.contains(":")) {
+            return raw.substringBefore(":").trim()
+        }
+        return raw.take(120).ifBlank { error::class.simpleName ?: "Unknown error" }
+    }
+
     /**
      * Triggers a comprehensive catalog search for [searchQuery] and records it to persistent history.
      *
@@ -214,7 +222,7 @@ class SearchViewModel(
                     _isLoading.value = false
                 }
                 .onFailure {
-                    _searchError.value = it.localizedMessage ?: "Couldn't load results"
+                    _searchError.value = formatSearchError(it)
                     _isLoading.value = false
                 }
         }
@@ -273,7 +281,7 @@ class SearchViewModel(
                 }
                 .onFailure {
                     if (_query.value == querySnapshot && _selectedFilter.value == filter) {
-                        _searchError.value = it.localizedMessage ?: "Couldn't load results"
+                        _searchError.value = formatSearchError(it)
                         _isFilterLoading.value = false
                     }
                 }

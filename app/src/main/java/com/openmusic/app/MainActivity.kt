@@ -1,6 +1,7 @@
 package com.openmusic.app
 
 import android.Manifest
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -38,6 +39,13 @@ class MainActivity : ComponentActivity() {
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Lock portrait on phones only; allow tablets and unfolded foldables
+        // (smallestScreenWidthDp >= 600) to rotate freely per Android 16+ guidance.
+        requestedOrientation = if (resources.configuration.smallestScreenWidthDp < 600) {
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } else {
+            ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
         // Dark-only app: force dark system-bar styling regardless of the
         // device's light/dark setting.
         enableEdgeToEdge(

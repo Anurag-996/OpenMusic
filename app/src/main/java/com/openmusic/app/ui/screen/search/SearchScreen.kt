@@ -685,6 +685,7 @@ fun SearchScreen(
 
                     searchError != null -> {
                         ErrorSearchState(
+                            errorDetail = searchError,
                             onRetry = {
                                 focusManager.clearFocus()
                                 if (selectedFilter == SearchFilter.ALL) viewModel.search()
@@ -911,7 +912,7 @@ private fun EmptySearchState(title: String, message: String) {
 }
 
 @Composable
-private fun ErrorSearchState(onRetry: () -> Unit) {
+private fun ErrorSearchState(errorDetail: String?, onRetry: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -933,9 +934,10 @@ private fun ErrorSearchState(onRetry: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Check your connection and try again",
+                text = errorDetail ?: "Check your connection and try again",
                 style = MaterialTheme.typography.bodySmall,
-                color = OpenMusicTheme.colors.textSecondary
+                color = OpenMusicTheme.colors.textSecondary,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
             Spacer(modifier = Modifier.height(18.dp))
             Button(

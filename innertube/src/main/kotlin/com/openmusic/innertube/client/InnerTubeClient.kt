@@ -342,6 +342,7 @@ class InnerTubeClient(
         params: String? = null,
         continuation: String? = null
     ): Result<InnertubeSearchResult> = runCatching {
+        ensureVisitorData()
         val context = buildContext(YouTubeClientConfig.WEB_REMIX)
         val body = SearchRequestBody(context = context, query = query, params = params, continuation = continuation)
         val bodyJson = json.encodeToString(body)

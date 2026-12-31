@@ -36,7 +36,7 @@ internal object SearchParser {
 
         for (sectionJson in sectionContents) {
             // 1. YouTube Top Result card (musicCardShelfRenderer)
-            val card = sectionJson["musicCardShelfRenderer"]?.jsonObject
+            val card = sectionJson["musicCardShelfRenderer"] as? JsonObject
             if (card != null) {
                 val topItem = parseCardShelf(card)
                 if (topItem != null && topResult == null) {
@@ -50,7 +50,7 @@ internal object SearchParser {
                 }
 
                 val cardSubItems = mutableListOf<InnertubeMediaItem>()
-                card["contents"]?.jsonArray?.forEach { elem ->
+                (card["contents"] as? JsonArray)?.forEach { elem ->
                     if (elem is JsonObject) {
                         MediaItemParser.parseItem(elem, fallbackArtists = cardArtists)?.let { cardSubItems.add(it) }
                     }
@@ -68,10 +68,10 @@ internal object SearchParser {
             }
 
             // 2. Modern YouTube Music itemSectionRenderer
-            val itemSection = sectionJson["itemSectionRenderer"]?.jsonObject
+            val itemSection = sectionJson["itemSectionRenderer"] as? JsonObject
             if (itemSection != null) {
                 val items = mutableListOf<InnertubeMediaItem>()
-                itemSection["contents"]?.jsonArray?.forEach { elem ->
+                (itemSection["contents"] as? JsonArray)?.forEach { elem ->
                     if (elem is JsonObject) {
                         MediaItemParser.parseItem(elem)?.let { items.add(it) }
                     }
@@ -83,12 +83,12 @@ internal object SearchParser {
             }
 
             // 3. Traditional musicShelfRenderer
-            val shelf = sectionJson["musicShelfRenderer"]?.jsonObject
+            val shelf = sectionJson["musicShelfRenderer"] as? JsonObject
             if (shelf != null) {
                 val title = shelf["title"]?.extractText().orEmpty()
                 if (!isPodcastShelf(title)) {
                     val items = mutableListOf<InnertubeMediaItem>()
-                    shelf["contents"]?.jsonArray?.forEach { elem ->
+                    (shelf["contents"] as? JsonArray)?.forEach { elem ->
                         if (elem is JsonObject) {
                             MediaItemParser.parseItem(elem)?.let { items.add(it) }
                         }
@@ -105,12 +105,12 @@ internal object SearchParser {
             }
 
             // 4. musicCarouselShelfRenderer
-            val carousel = sectionJson["musicCarouselShelfRenderer"]?.jsonObject
+            val carousel = sectionJson["musicCarouselShelfRenderer"] as? JsonObject
             if (carousel != null) {
                 val title = carousel["header"]?.extractText().orEmpty()
                 if (!isPodcastShelf(title)) {
                     val items = mutableListOf<InnertubeMediaItem>()
-                    carousel["contents"]?.jsonArray?.forEach { elem ->
+                    (carousel["contents"] as? JsonArray)?.forEach { elem ->
                         if (elem is JsonObject) {
                             MediaItemParser.parseItem(elem)?.let { items.add(it) }
                         }
@@ -270,28 +270,28 @@ internal object SearchParser {
         val title = card["title"]?.extractText() ?: return null
         val thumbnail = card.findObject("thumbnail")?.extractThumbnail()
 
-        val onTap = card["onTap"]?.jsonObject
-        val navEndpoint = onTap ?: card["navigationEndpoint"]?.jsonObject
+        val onTap = card["onTap"] as? JsonObject
+        val navEndpoint = onTap ?: (card["navigationEndpoint"] as? JsonObject)
 
-        val videoId = navEndpoint?.findObject("watchEndpoint")?.get("videoId")?.jsonPrimitive?.contentOrNull
-            ?: card["watchEndpoint"]?.jsonObject?.get("videoId")?.jsonPrimitive?.contentOrNull
+        val videoId = (navEndpoint?.findObject("watchEndpoint")?.get("videoId") as? JsonPrimitive)?.contentOrNull
+            ?: ((card["watchEndpoint"] as? JsonObject)?.get("videoId") as? JsonPrimitive)?.contentOrNull
 
         val browseEndpoint = navEndpoint?.findObject("browseEndpoint")
-            ?: card["browseEndpoint"]?.jsonObject
-        val browseId = browseEndpoint?.get("browseId")?.jsonPrimitive?.contentOrNull
-        val pageType = browseEndpoint?.findObject("browseEndpointContextMusicConfig")?.get("pageType")?.jsonPrimitive?.contentOrNull
+            ?: (card["browseEndpoint"] as? JsonObject)
+        val browseId = (browseEndpoint?.get("browseId") as? JsonPrimitive)?.contentOrNull
+        val pageType = (browseEndpoint?.findObject("browseEndpointContextMusicConfig")?.get("pageType") as? JsonPrimitive)?.contentOrNull
 
         val subtitleRuns = card["subtitle"]?.findArray("runs")
         val firstSubtitleText = subtitleRuns?.firstOrNull()?.let {
-            (it as? JsonObject)?.get("text")?.jsonPrimitive?.contentOrNull?.trim()
+            ((it as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull?.trim()
         }.orEmpty()
 
         val artists = mutableListOf<InnertubeArtist>()
         var subscribers: String? = null
         subtitleRuns?.forEach { run ->
             if (run is JsonObject) {
-                val text = run["text"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
-                val artistId = run.findObject("browseEndpoint")?.get("browseId")?.jsonPrimitive?.contentOrNull
+                val text = (run["text"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+                val artistId = (run.findObject("browseEndpoint")?.get("browseId") as? JsonPrimitive)?.contentOrNull
                 if (artistId != null && artistId.startsWith("UC") && text.isNotBlank()) {
                     artists.add(InnertubeArtist(id = artistId, name = text))
                 } else if (text.contains("subscriber", ignoreCase = true) || text.contains("audience", ignoreCase = true)) {

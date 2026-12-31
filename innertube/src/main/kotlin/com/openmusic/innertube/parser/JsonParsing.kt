@@ -64,15 +64,15 @@ internal fun JsonElement.findArray(targetKey: String): JsonArray? {
 
 internal fun JsonElement.extractText(): String? {
     if (this is JsonObject) {
-        val simpleText = get("simpleText")?.jsonPrimitive?.contentOrNull
+        val simpleText = (get("simpleText") as? JsonPrimitive)?.contentOrNull
         if (simpleText != null) return simpleText
 
-        val runs = get("runs")?.jsonArray
+        val runs = get("runs") as? JsonArray
         if (runs != null) {
             val sb = StringBuilder()
             for (run in runs) {
                 if (run is JsonObject) {
-                    val text = run["text"]?.jsonPrimitive?.contentOrNull
+                    val text = (run["text"] as? JsonPrimitive)?.contentOrNull
                     if (text != null) sb.append(text)
                 }
             }
@@ -158,20 +158,18 @@ internal fun isArtistText(text: String): Boolean {
  */
 internal fun JsonObject.hasExplicitBadge(): Boolean {
     val badgeArrays = listOfNotNull(
-        get("badges")?.jsonArray,
-        get("subtitleBadges")?.jsonArray,
-        get("titleBadges")?.jsonArray
+        get("badges") as? JsonArray,
+        get("subtitleBadges") as? JsonArray,
+        get("titleBadges") as? JsonArray
     )
     for (array in badgeArrays) {
         for (elem in array) {
             val inlineBadge = (elem as? JsonObject)
                 ?.get("musicInlineBadgeRenderer")
-                ?.jsonObject
+                as? JsonObject
                 ?: continue
-            val iconType = inlineBadge["icon"]
-                ?.jsonObject
-                ?.get("iconType")
-                ?.jsonPrimitive
+            val iconType = ((inlineBadge["icon"] as? JsonObject)
+                ?.get("iconType") as? JsonPrimitive)
                 ?.contentOrNull
             if (iconType == "MUSIC_EXPLICIT_BADGE") return true
         }
